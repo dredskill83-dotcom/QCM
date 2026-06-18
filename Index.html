@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QCM — Procédure Civile</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #f5f2e8;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #2c2416;
+  }
+  .header {
+    background: linear-gradient(135deg, #1a1a0f 0%, #2c2416 60%, #3d3520 100%);
+    padding: 28px 24px 20px;
+    color: #f5f2e8;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .header-icon { font-size: 36px; }
+  .main-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+  .main-subtitle { margin: 4px 0 0; font-size: 13px; opacity: 0.75; font-family: Arial, sans-serif; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-btn {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: #e8e0cc;
+    border-radius: 20px;
+    padding: 5px 13px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: Arial, sans-serif;
+    transition: all 0.2s;
+  }
+  .filter-btn.active { background: #c9a84c; border-color: #c9a84c; color: #1a1a0f; font-weight: 700; }
+  .filter-btn:hover:not(.active) { background: rgba(255,255,255,0.2); }
+
+  .progress-wrapper { padding: 14px 20px 0; max-width: 700px; margin: 0 auto; }
+  .progress-bar { height: 6px; background: #d4c9a0; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #c9a84c, #1a6b3c); border-radius: 3px; transition: width 0.4s ease; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: #7a6200; margin-top: 6px; font-family: Arial, sans-serif; }
+
+  .card {
+    margin: 18px 16px 40px;
+    max-width: 700px;
+    margin-left: auto;
+    margin-right: auto;
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px 22px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    border: 1px solid #e0d8c0;
+  }
+  .theme-badge {
+    display: inline-block;
+    background: #f0ede2;
+    border: 1px solid #d4c9a0;
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: 11px;
+    color: #7a6200;
+    font-family: Arial, sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    margin-bottom: 10px;
+  }
+  .question-num { font-size: 12px; color: #aaa; font-family: Arial, sans-serif; margin-bottom: 6px; }
+  .question-text { font-size: 16px; font-weight: 700; color: #1a1a0f; line-height: 1.5; margin: 0 0 20px; }
+
+  .options-list { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    font-size: 14px;
+    line-height: 1.45;
+    transition: all 0.2s;
+    font-family: Georgia, serif;
+    background: #f8f7f2;
+    border: 2px solid #d4c9a0;
+    color: #2c2416;
+    width: 100%;
+  }
+  .option:hover:not(.disabled) { border-color: #c9a84c; background: #f3ecd9; }
+  .option.disabled { cursor: default; }
+  .option.correct { background: #e6f4ec; border-color: #1a6b3c; color: #1a6b3c; }
+  .option.incorrect { background: #fdecea; border-color: #8b0000; color: #8b0000; }
+  .option.neutral { background: #f0ede2; border-color: #d4c9a0; color: #999; }
+  .option-letter {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: Arial, sans-serif;
+  }
+  .mark { margin-left: auto; flex-shrink: 0; font-weight: 700; font-size: 16px; }
+  .mark.check { color: #1a6b3c; }
+  .mark.cross { color: #8b0000; }
+
+  .explanation {
+    margin-top: 20px;
+    background: #f8f7f0;
+    border: 1px solid #d4c9a0;
+    border-left: 4px solid #c9a84c;
+    border-radius: 8px;
+    padding: 16px;
+    display: none;
+  }
+  .explanation.show { display: block; }
+  .explanation-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .explanation-icon { font-size: 18px; }
+  .explanation-title { font-size: 15px; font-weight: 700; font-family: Arial, sans-serif; }
+  .explanation-text { margin: 0; font-size: 13.5px; line-height: 1.7; color: #2c2416; font-family: Arial, sans-serif; }
+
+  .nav-row { display: flex; justify-content: flex-end; margin-top: 20px; display: none; }
+  .nav-row.show { display: flex; }
+  .btn-next {
+    background: linear-gradient(135deg, #1a1a0f, #3d3520);
+    color: #c9a84c;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: Arial, sans-serif;
+    letter-spacing: 0.3px;
+  }
+  .btn-next:hover { opacity: 0.9; }
+
+  .result-card {
+    max-width: 520px;
+    margin: 40px auto;
+    background: #fff;
+    border-radius: 16px;
+    padding: 36px 28px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+    border: 1px solid #e0d8c0;
+    display: none;
+  }
+  .result-card.show { display: block; }
+  .result-header { text-align: center; margin-bottom: 24px; }
+  .gavel { font-size: 48px; margin-bottom: 10px; }
+  .result-title { margin: 0; font-size: 24px; font-weight: 700; color: #1a1a0f; }
+  .result-subtitle { margin: 6px 0 0; color: #7a6200; font-size: 14px; font-family: Arial, sans-serif; }
+  .score-circle { text-align: center; padding: 20px 0 10px; }
+  .score-num { font-size: 64px; font-weight: 900; }
+  .score-den { font-size: 28px; color: #aaa; font-weight: 400; }
+  .mention-badge {
+    color: #fff;
+    text-align: center;
+    border-radius: 24px;
+    padding: 8px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: Arial, sans-serif;
+    margin: 12px auto;
+    max-width: 320px;
+  }
+  .stats-row { display: flex; gap: 12px; justify-content: center; margin: 20px 0; }
+  .stat-box {
+    flex: 1;
+    background: #f8f7f0;
+    border-radius: 10px;
+    padding: 14px 8px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stat-num { font-size: 22px; font-weight: 700; }
+  .stat-label { font-size: 11px; color: #999; font-family: Arial, sans-serif; }
+  .wrong-section { background: #fdecea; border-radius: 10px; padding: 14px; margin-top: 16px; }
+  .wrong-title { margin: 0 0 10px; font-weight: 700; color: #8b0000; font-size: 13px; font-family: Arial, sans-serif; }
+  .wrong-item { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+  .wrong-num {
+    background: #8b0000;
+    color: #fff;
+    border-radius: 12px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-family: Arial, sans-serif;
+    flex-shrink: 0;
+  }
+  .wrong-text { font-size: 12px; color: #5a0000; font-family: Arial, sans-serif; }
+  .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+  .btn-primary, .btn-secondary {
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: Arial, sans-serif;
+  }
+  .btn-primary { background: #1a1a0f; color: #c9a84c; }
+  .btn-secondary { background: #8b0000; color: #fff; }
+
+  .quiz-container.hide { display: none; }
+</style>
+</head>
+<body>
+
+<div id="quiz-container" class="quiz-container">
+  <div class="header">
+    <div class="header-top">
+      <span class="header-icon">⚖️</span>
+      <div>
+        <h1 class="main-title">QCM — Procédure Civile</h1>
+        <p class="main-subtitle">50 questions · Méthodologie juridique · Explications détaillées</p>
+      </div>
+    </div>
+    <div class="filters" id="filters"></div>
+  </div>
+
+  <div class="progress-wrapper">
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="progress-label">
+      <span id="progress-text">Question 1 / 50</span>
+      <span style="color:#1a6b3c; font-weight:600;">Score : <span id="score-text">0</span></span>
+    </div>
+  </div>
+
+  <div class="card" id="card">
+    <div class="theme-badge" id="theme-badge"></div>
+    <div class="question-num" id="question-num"></div>
+    <h2 class="question-text" id="question-text"></h2>
+    <div class="options-list" id="options-list"></div>
+
+    <div class="explanation" id="explanation">
+      <div class="explanation-header">
+        <span class="explanation-icon" id="explanation-icon"></span>
+        <strong class="explanation-title" id="explanation-title"></strong>
+      </div>
+      <p class="explanation-text" id="explanation-text"></p>
+    </div>
+
+    <div class="nav-row" id="nav-row">
+      <button class="btn-next" id="btn-next">Question suivante →</button>
+    </div>
+  </div>
+</div>
+
+<div class="result-card" id="result-card">
+  <div class="result-header">
+    <div class="gavel">⚖️</div>
+    <h1 class="result-title">Résultat Final</h1>
+    <p class="result-subtitle">QCM — Procédure Civile</p>
+  </div>
+  <div class="score-circle">
+    <span class="score-num" id="final-score"></span><span class="score-den" id="final-total"></span>
+  </div>
+  <div class="mention-badge" id="mention-badge"></div>
+  <div class="stats-row">
+    <div class="stat-box"><span class="stat-num" id="stat-correct" style="color:#1a6b3c;"></span><span class="stat-label">Correctes</span></div>
+    <div class="stat-box"><span class="stat-num" id="stat-incorrect" style="color:#8b0000;"></span><span class="stat-label">Incorrectes</span></div>
+    <div class="stat-box"><span class="stat-num" id="stat-percent" style="color:#2d6fa3;"></span><span class="stat-label">Score</span></div>
+  </div>
+  <div class="wrong-section" id="wrong-section" style="display:none;">
+    <p class="wrong-title">Questions manquées :</p>
+    <div id="wrong-list"></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-primary" id="btn-restart">Recommencer</button>
+    <button class="btn-secondary" id="btn-retry-errors" style="display:none;">Retravailler les erreurs</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  { id: 1, theme: "Sources et définitions", question: "Le droit judiciaire privé regroupe combien de disciplines distinctes ?", options: ["2 (procédure civile et institutions juridictionnelles)", "3 (procédure civile, institutions juridictionnelles, procédure civile d'exécution)", "4 (procédure civile, institutions juridictionnelles, procédure civile d'exécution, droit processuel)", "2 (procédure civile et droit processuel)"], correct: 1, explanation: "Le droit judiciaire privé regroupe 3 disciplines : la procédure civile, les institutions juridictionnelles et la procédure civile d'exécution. Le droit processuel est quant à lui une branche comparative qui met en parallèle la procédure civile, pénale et le contentieux administratif — il ne fait pas partie du droit judiciaire privé au sens strict." },
+  { id: 2, theme: "Sources et définitions", question: "Quelle est la source principale des règles de procédure civile en droit interne ?", options: ["Les lois votées par le Parlement (art. 34 de la Constitution)", "Les décrets relevant du pouvoir réglementaire (art. 37 de la Constitution)", "Les arrêtés ministériels", "Les circulaires du Garde des Sceaux"], correct: 1, explanation: "En vertu de la répartition des compétences entre les pouvoirs législatif (art. 34) et exécutif (art. 37), la procédure civile relève du domaine réglementaire. Ce sont donc des décrets qui constituent la source normative principale, dont la majorité sont codifiés dans le Code de procédure civile (CPC). Les lois existent mais demeurent marginales en la matière." },
+  { id: 3, theme: "Sources et définitions", question: "Quel traité a fait entrer la justice civile dans la matière communautaire européenne ?", options: ["Le Traité de Rome (1957)", "Le Traité de Maastricht (1992)", "Le Traité d'Amsterdam (1997)", "Le Traité de Lisbonne (2007)"], correct: 2, explanation: "C'est le Traité d'Amsterdam qui a intégré la justice civile dans la matière communautaire. Depuis son entrée en vigueur, des règlements et directives de l'UE portent sur la procédure civile. À distinguer de la jurisprudence du Conseil de l'Europe (47 États) via la CEDH, qui a également des incidences en procédure civile, notamment sur la base de l'article 6 de la Convention EDH." },
+  { id: 4, theme: "Sources et définitions", question: "La doctrine constitue-t-elle une source normative en droit français ?", options: ["Oui, elle est contraignante pour les juges", "Oui, mais uniquement pour la Cour de cassation", "Non, elle n'a pas de valeur normative mais constitue une source d'interprétation importante", "Non, elle est totalement ignorée par les praticiens"], correct: 2, explanation: "La doctrine (opinions d'universitaires, magistrats, avocats) ne dispose d'aucune valeur normative : elle ne s'impose ni aux parties ni aux juges. Elle constitue néanmoins une source d'interprétation et d'inspiration majeure pour la jurisprudence et le législateur. Elle se distingue de la jurisprudence qui, elle, assure l'uniformité d'application du droit sur le territoire national." },
+  { id: 5, theme: "MARD — Généralités", question: "Que signifie l'acronyme MARD ?", options: ["Modes Alternatifs de Règlement des Différends", "Modes Amiables de Résolution des Différends", "Mécanismes d'Arbitrage et de Résolution des Désaccords", "Méthodes Administratives de Règlement des Conflits"], correct: 1, explanation: "MARD signifie Modes Amiables de Résolution des Différends. Ce terme a remplacé l'acronyme MARC (Modes Alternatifs de Règlement des Conflits) car : 'amiable' est plus évocateur qu''alternatif', 'résolution' est plus adapté que 'règlement' en dehors du contentieux, et 'différend' est plus neutre que 'conflit', ce dernier terme ayant une connotation plus antagoniste." },
+  { id: 6, theme: "MARD — Généralités", question: "L'arbitrage est-il un mode amiable de résolution des différends (MARD) ?", options: ["Oui, c'est le principal MARD avec la médiation", "Non, c'est un mode alternatif mais pas amiable", "Oui, il est régi par le Livre 5 du CPC", "Non, il est exclusivement réservé aux litiges internationaux"], correct: 1, explanation: "L'arbitrage n'est PAS un mode amiable. C'est un mode alternatif de règlement des conflits : un arbitre tranche le litige par une décision contraignante (sentence arbitrale), tout comme un juge, mais il n'accompagne pas les parties vers un accord. Les véritables MARD du Livre 5 CPC sont la conciliation, la médiation et la procédure participative. La transaction, bien que non régie par le Livre 5, est également considérée comme un mode amiable." },
+  { id: 7, theme: "MARD — Généralités", question: "Dans quels cas la tentative d'un MARD est-elle obligatoire avant de saisir le tribunal judiciaire, sous peine d'irrecevabilité ?", options: ["Pour tous les litiges civils sans exception", "Pour les litiges inférieurs à 5 000 €, les conflits de voisinage listés et les troubles anormaux de voisinage", "Uniquement pour les litiges commerciaux", "Pour les litiges inférieurs à 10 000 €"], correct: 1, explanation: "L'article 750-1 CPC prévoit trois situations dans lesquelles une tentative amiable est exigée préalablement : (1) les demandes en paiement n'excédant pas 5 000 €, (2) certains conflits de voisinage (bornage, élagage) listés aux art. R 211-3-4 et R 211-3-8 COJ, (3) les troubles anormaux de voisinage. Le non-respect entraîne l'irrecevabilité de la demande, laquelle peut être relevée d'office par le juge." },
+  { id: 8, theme: "MARD — Généralités", question: "Quelle sanction le décret du 18 juillet 2025 prévoit-il à l'encontre des parties qui refusent sans motif légitime l'initiative du juge d'engager un mode amiable ?", options: ["Une amende pénale de 3 750 €", "Une amende civile pouvant aller jusqu'à 10 000 €", "La radiation de l'affaire du rôle", "L'irrecevabilité de leurs prétentions"], correct: 1, explanation: "Le décret n°2025-660 du 18 juillet 2025 (entré en vigueur le 1er septembre 2025) a introduit une innovation majeure : le juge peut enjoindre aux parties de rencontrer un médiateur ou conciliateur, et la partie qui, sans motif légitime, ne défère pas à cette injonction peut être condamnée à une amende civile pouvant aller jusqu'à 10 000 €. Il s'agit d'un mécanisme de sanction pécuniaire inédit, prévu à l'article 1533 CPC (art. 1528 pour le principe général)." },
+  { id: 9, theme: "Conciliation et médiation", question: "Quelle est la principale différence entre le conciliateur et le médiateur concernant leur rémunération ?", options: ["Le conciliateur est rémunéré, le médiateur est bénévole", "Le conciliateur est bénévole, le médiateur est rémunéré", "Les deux sont rémunérés par l'État", "Les deux sont bénévoles"], correct: 1, explanation: "Le conciliateur de justice est bénévole — il exerce cette mission à titre gratuit, ce qui constitue un avantage économique considérable pour les parties. Le médiateur est quant à lui rémunéré par les parties, ce qui peut constituer un frein. Cette différence explique notamment que l'obligation de payer la provision du médiateur puisse constituer un 'motif légitime' dispensant d'y recourir si son coût est disproportionné (exception à l'obligation de MARD préalable)." },
+  { id: 10, theme: "Conciliation et médiation", question: "Depuis la réforme de 2025, quelle définition commune est donnée à la conciliation et à la médiation ?", options: ["Un processus par lequel un juge tranche le différend", "Tout processus structuré par lequel plusieurs personnes tentent, avec l'aide d'un tiers, de parvenir à un accord destiné à la résolution du différend qui les oppose", "Un mode de règlement exclusivement judiciaire", "Un contrat par lequel les parties renoncent à leur droit d'agir en justice"], correct: 1, explanation: "L'article 1530 CPC issu du décret du 18 juillet 2025 a aligné conciliation et médiation autour d'une définition commune : 'tout processus structuré par lequel plusieurs personnes tentent, avec l'aide d'un tiers, de parvenir à un accord destiné à la résolution du différend qui les oppose.' Cet alignement ne supprime pas leurs différences (rémunération, rôle du tiers, etc.) mais consacre leur socle commun." },
+  { id: 11, theme: "Conciliation et médiation", question: "Quel est le rôle traditionnel distinguant le médiateur du conciliateur ?", options: ["Le médiateur peut trancher le litige alors que le conciliateur ne le peut pas", "Le médiateur cherche à renouer le dialogue, tandis que le conciliateur peut aller jusqu'à proposer un accord aux parties", "Le médiateur intervient uniquement en matière commerciale", "Le conciliateur intervient après le jugement pour faciliter son exécution"], correct: 1, explanation: "Traditionnellement, l'office du médiateur et du conciliateur diffère : le médiateur a pour mission de rétablir le dialogue entre les parties, sans aller jusqu'à proposer une solution. Le conciliateur, lui, peut proposer un accord. Cette distinction est complétée par le fait que les médiateurs reçoivent une formation sur la 'posture', c'est-à-dire la manière de se comporter et de conduire les échanges." },
+  { id: 12, theme: "Conciliation et médiation", question: "Le principe de confidentialité s'applique-t-il aux pièces produites lors d'une ARA, d'une conciliation ou d'une médiation ?", options: ["Oui, toutes les pièces sont confidentielles sans exception", "Non, les pièces produites ne sont pas couvertes par la confidentialité, contrairement aux pièces élaborées dans le cadre du processus", "Oui, mais uniquement les pièces élaborées par le tiers médiateur", "Non, la confidentialité ne concerne que les déclarations orales"], correct: 1, explanation: "L'article 1528-3 CPC distingue deux catégories : les pièces élaborées dans le cadre du processus amiable (confidentielles, sauf accord contraire) et les pièces produites (non couvertes par la confidentialité). Ainsi, un document préexistant communiqué lors d'une médiation reste utilisable ultérieurement. Les parties doivent être particulièrement vigilantes sur la nature des documents échangés. Les déclarations, les écrits et ce qui est fait au cours du processus sont, eux, confidentiels." },
+  { id: 13, theme: "Conciliation et médiation", question: "Qu'est-ce que l'audience LARA ?", options: ["Une procédure d'arbitrage rapide devant le tribunal de commerce", "Une audience de règlement amiable tenue par un juge distinct de celui saisi du litige, visant à parvenir à un accord entre les parties", "Une procédure d'urgence équivalente au référé", "Un mode d'audition des témoins dans une procédure amiable"], correct: 1, explanation: "L'ARA (Audience de Règlement Amiable), dite 'audience LARA', est tenue par un juge qui n'est pas celui saisi du fond de l'affaire (pour respecter la confidentialité). Ce juge joue un rôle actif : il explique les règles de droit applicables, écoute les parties, peut les entendre séparément, et œuvre à trouver un accord. Créée par décret du 29 juillet 2023, applicable depuis le 1er novembre 2023, elle est désormais régie par les articles 1532 et s. CPC depuis le décret du 18 juillet 2025." },
+  { id: 14, theme: "Conciliation et médiation", question: "Qui peut prendre l'initiative de convoquer les parties à une ARA ?", options: ["Uniquement les parties, d'un commun accord", "Le juge, soit d'office, soit à la demande d'une partie, à tous les stades de la procédure", "Uniquement le procureur de la République", "Le greffe du tribunal à la demande de l'une des parties"], correct: 1, explanation: "L'initiative de convoquer les parties à une ARA appartient exclusivement au juge — soit celui saisi du litige, soit celui chargé de l'instruction. Il peut agir d'office ou à la demande d'une partie, et ce à tous les stades de la procédure. C'est une mesure d'administration judiciaire, insusceptible de recours. Cette décision n'opère pas dessaisissement du juge saisi, et elle interrompt le délai de péremption de l'instance." },
+  { id: 15, theme: "Conciliation et médiation", question: "Quelle est la durée de mission du conciliateur désigné par le juge, depuis la réforme de 2025 ?", options: ["3 mois, renouvelable une fois", "5 mois, renouvelable 3 mois", "6 mois non renouvelables", "1 an renouvelable"], correct: 1, explanation: "Depuis la réforme opérée par le décret du 18 juillet 2025, la durée de mission du conciliateur est fixée à 5 mois, renouvelable 3 mois. Ce délai commence à courir à compter de l'acceptation de la mission par le conciliateur. Cette précision est importante car elle figure parmi les mentions obligatoires devant apparaître dans la décision désignant un conciliateur (art. 1534-2 CPC)." },
+  { id: 16, theme: "Procédure participative", question: "Quelle est la condition formelle impérative pour la validité de la convention de procédure participative ?", options: ["Elle doit être homologuée par un juge", "Elle doit être écrite et rédigée par un avocat, à peine de nullité", "Elle doit être signée devant notaire", "Elle doit être enregistrée au greffe du tribunal"], correct: 1, explanation: "L'article 1538 CPC et l'article 2062 du Code civil imposent que la convention de procédure participative (CPP) soit écrite et impérativement rédigée par un avocat, à peine de nullité. L'exigence d'un avocat pour chacune des parties est l'une des caractéristiques essentielles de ce MARD — c'est d'ailleurs le fruit du lobbying des avocats, qui y voient une garantie de sécurité juridique pour les parties." },
+  { id: 17, theme: "Procédure participative", question: "Quel est l'effet principal d'une convention de procédure participative conclue AVANT la saisine d'un juge ?", options: ["Elle suspend le délai de prescription", "Elle rend irrecevable tout recours à un juge pour statuer sur le litige, aussi longtemps qu'elle est en cours", "Elle transfère la compétence au tribunal de commerce", "Elle n'a aucun effet sur la procédure judiciaire"], correct: 1, explanation: "Tant que la CPP est en cours, elle rend irrecevable tout recours au juge pour statuer sur le fond du litige. Cette irrecevabilité n'est toutefois pas absolue : une partie peut saisir le juge pour ordonner une mesure conservatoire urgente (ex. saisie conservatoire). Elle n'est pas permanente non plus : l'inexécution de la convention par l'une des parties libère l'autre qui peut saisir le juge. Si conclue en cours d'instance, la CPP interrompt le délai de péremption." },
+  { id: 18, theme: "Procédure participative", question: "Comment s'appelle désormais la procédure participative du Livre 5 depuis le décret du 18 juillet 2025 ?", options: ["Convention de négociation assistée par avocat", "Procédure participative aux fins de résolution amiable", "Procédure participative de mise en état", "Convention d'instruction conventionnelle simplifiée"], correct: 1, explanation: "Le décret du 18 juillet 2025 a rebaptisé la procédure participative figurant au Livre 5 du CPC en 'procédure participative aux fins de résolution amiable' (PPRA). Ce changement de dénomination vise à la distinguer clairement de la 'procédure participative aux fins de mise en état' (PPFME), qui relève désormais du Livre I du CPC (instruction). Les deux procédures existaient auparavant sous la même appellation, ce qui créait une confusion." },
+  { id: 19, theme: "Procédure participative", question: "Dans quels cas la convention de procédure participative peut-elle être conclue en matière familiale ?", options: ["Elle est totalement interdite en droit de la famille", "Elle peut être conclue par des époux en vue de rechercher une solution consensuelle en matière de divorce ou séparation de corps", "Elle est possible uniquement pour les successions", "Elle est possible pour tous les litiges familiaux sans restriction"], correct: 1, explanation: "L'article 2064 du Code civil précise que la CPP peut être conclue pour les droits dont les parties ont la libre disposition. En matière familiale, le domaine est encore plus large : la convention peut être conclue par des époux en vue d'un divorce ou d'une séparation de corps — exception notable car ces matières ne concernent pas que des droits disponibles. Des limites spécifiques sont néanmoins prévues à l'article 2067 du Code civil." },
+  { id: 20, theme: "Transaction", question: "Quelle est la caractéristique essentielle de la transaction qui la distingue des autres MARD ?", options: ["Elle nécessite obligatoirement l'intervention d'un juge", "Elle se caractérise par l'existence de concessions réciproques des parties", "Elle n'a d'effet que sur les litiges futurs", "Elle est régie par le Livre 5 du CPC"], correct: 1, explanation: "La transaction (art. 2044 et s. Code civil) se caractérise par l'existence de concessions réciproques — expressément consacrée dans le Code civil depuis 2016. Chaque partie renonce à une partie de ses prétentions. Elle peut porter sur une contestation naissante ou déjà née. Elle n'est PAS régie par le Livre 5 CPC mais par le Code civil. L'article 2052 Cciv lui confère l'autorité de la chose transigée : toute action judiciaire portant sur le même objet est irrecevable." },
+  { id: 21, theme: "Transaction", question: "Quel est l'effet d'une transaction sur une instance judiciaire déjà engagée ?", options: ["Elle suspend l'instance jusqu'à son exécution", "Elle entraîne le dessaisissement du juge et l'extinction de l'instance", "Elle oblige le juge à homologuer les termes de l'accord", "Elle n'a aucun effet sur l'instance en cours"], correct: 1, explanation: "Lorsqu'une transaction est conclue alors qu'une instance est déjà engagée, elle produit un effet extinctif : elle éteint l'instance et entraîne le dessaisissement du juge. L'article 2052 Cciv prévoit que la transaction 'fait obstacle à l'introduction ou à la poursuite entre les parties, d'une action en justice ayant le même objet.' Si une partie agit quand même en justice sur ce qui a été transigé, le moyen de défense sera une fin de non-recevoir." },
+  { id: 22, theme: "Force exécutoire", question: "Quelles sont les deux voies permettant de conférer force exécutoire à un accord issu d'un MARD ?", options: ["La signification par huissier et l'enregistrement au greffe", "L'homologation judiciaire et l'apposition de la formule exécutoire par le greffe", "La certification par notaire et la décision du juge d'appel", "La publication au Journal Officiel et la validation par le Parquet"], correct: 1, explanation: "Depuis la loi du 22 décembre 2021, deux voies coexistent pour rendre exécutoire un accord amiable constaté par écrit : (1) la voie judiciaire par homologation (le juge vérifie la licéité et la conformité à l'ordre public sans modifier le fond) ; (2) la voie extrajudiciaire par apposition de la formule exécutoire par le greffe, lorsque l'accord est contresigné par les avocats des parties. Ces deux voies s'appliquent aux accords issus des MARD du Livre 5 ainsi qu'aux transactions." },
+  { id: 23, theme: "Force exécutoire", question: "Quel est le contrôle exercé par le greffe lors de l'apposition de la formule exécutoire sur un accord amiable ?", options: ["Un contrôle approfondi de la licéité et de l'équité de l'accord", "Un contrôle très succinct : vérification de sa compétence et de la nature de l'acte uniquement", "Un contrôle identique à celui du juge lors d'une homologation", "Aucun contrôle — la formule est apposée automatiquement"], correct: 1, explanation: "Le contrôle du greffier est intentionnellement limité pour rendre la procédure rapide et accessible : il vérifie uniquement sa compétence territoriale et la nature de l'acte (s'agit-il bien d'un accord issu d'une médiation, conciliation ou PP, contresigné par les avocats ?). Il peut refuser. En cas d'apposition, toute personne intéressée dispose d'un recours sans délai prévu. Cette voie extrajudiciaire est un apport majeur de la loi du 22 décembre 2021." },
+  { id: 24, theme: "Action en justice", question: "Comment l'article 30 CPC définit-il l'action en justice pour le demandeur ?", options: ["Le droit de saisir n'importe quelle juridiction", "Le droit pour l'auteur d'une prétention d'être entendu sur le fond de celle-ci afin que le juge la dise bien ou mal fondée", "Le droit d'obtenir une décision favorable", "Le droit de contester une décision judiciaire"], correct: 1, explanation: "L'article 30 CPC définit l'action de manière duale : pour le demandeur, c'est 'le droit pour l'auteur d'une prétention d'être entendu sur le fond de celle-ci afin que le juge la dise bien ou mal fondée.' Pour le défendeur, c'est le droit de discuter le bien-fondé de cette prétention. Cette définition est critiquée car elle confond partiellement l'action en justice avec les droits de la défense et ne vise qu'un seul mode de défense (la défense au fond)." },
+  { id: 25, theme: "Action en justice", question: "Dans quel arrêt fondateur la CEDH a-t-elle consacré le droit d'accès à un tribunal, absent du texte de la Convention EDH ?", options: ["Airey c. Irlande, 9 octobre 1979", "Golder c. Royaume-Uni, 21 février 1975", "Piersack c. Belgique, 1er octobre 1982", "Johnston, CJCE, 15 mai 1986"], correct: 1, explanation: "Dans l'arrêt Golder c. Royaume-Uni du 21 février 1975, la CEDH a dégagé le droit d'accès à un tribunal alors qu'il n'est pas expressément visé dans la Convention EDH. Elle s'est fondée sur le principe de prééminence du droit et sur le libellé de l'article 6 : 'on ne comprendrait pas que l'article 6 énumère les garanties de bonne justice si l'on n'a pas accès au juge.' L'arrêt Airey (1979) prolonge ce droit en lui donnant une dimension économique (droit à l'aide juridictionnelle)." },
+  { id: 26, theme: "Action en justice", question: "Quelle est la différence entre la recevabilité d'une action et son bien-fondé ?", options: ["Ce sont deux termes synonymes en droit processuel", "La recevabilité conditionne l'examen de la demande, tandis que le bien-fondé concerne le mérite de la demande sur le fond du droit", "Le bien-fondé est examiné avant la recevabilité", "La recevabilité relève du juge du fond uniquement"], correct: 1, explanation: "La distinction est fondamentale : la recevabilité est une condition d'accès au juge (le demandeur a-t-il le droit d'agir ?). Le bien-fondé est une appréciation sur le fond (la prétention est-elle justifiée en fait et en droit ?). Le juge vérifie D'ABORD la recevabilité, et ce n'est QUE SI l'action est recevable qu'il examine le bien-fondé. Une action peut être recevable mais mal fondée, ou irrecevable sans qu'on sache si elle aurait prospéré sur le fond." },
+  { id: 27, theme: "Action en justice", question: "Quelles sont les quatre conditions requises pour l'intérêt pour agir ?", options: ["Intérêt légitime, né et actuel, direct et personnel", "Intérêt juridique, économique, moral et social", "Intérêt prouvé, déclaré, actuel et urgent", "Intérêt patrimonial, extrapatrimonial, direct et collectif"], correct: 0, explanation: "L'intérêt pour agir doit être : (1) légitime (juridiquement protégé, non contraire à l'OP ou aux bonnes mœurs) ; (2) né et actuel (existant au jour de l'introduction de l'instance, non hypothétique) ; (3) direct (l'action doit concerner un préjudice propre au demandeur — 'nul ne plaide par procureur') ; (4) personnel (seule la personne dont l'intérêt est lésé peut agir). L'appréciation de ces critères est souveraine pour les juges du fond." },
+  { id: 28, theme: "Action en justice", question: "Qu'est-ce qu'une action attitrée ?", options: ["Une action exercée par un avocat titulaire d'une spécialisation", "Une action dont le droit d'agir est réservé par la loi à certaines personnes déterminées", "Une action pouvant être exercée par tout justiciable", "Une action réservée aux personnes morales"], correct: 1, explanation: "Les actions attitrées sont des situations dans lesquelles la loi réserve le droit d'agir à certaines personnes spécifiques, créant une exception au principe 'lorsqu'il y a intérêt, il y a qualité.' Exemples : seuls les époux peuvent demander le divorce, seule la victime d'un vice du consentement peut en demander la nullité (art. 1181 Cciv), les actions en contestation de paternité ne peuvent être intentées que par des personnes limitativement déterminées (art. 332 et s. Cciv)." },
+  { id: 29, theme: "Action en justice", question: "Depuis quelle décision de la Cour de cassation une association peut-elle, même sans habilitation législative, agir en justice pour défendre des intérêts collectifs ?", options: ["Cass., 10 avril 1998, Ch. mixte", "Cass., 18 septembre 2008", "Cass., 7 juillet 2006 (arrêt Cesareo)", "Cass., 30 juin 1995, Ass. plén."], correct: 1, explanation: "Par un arrêt du 18 septembre 2008, la Cour de cassation a posé le principe qu'une association, même hors habilitation législative, peut agir en justice au nom d'intérêts collectifs qui entrent dans son objet social. Cela constitue un revirement notable par rapport à la réticence traditionnelle des juges à reconnaître cette capacité. Il convient de distinguer la défense d'intérêts collectifs (admission large) de la défense d'intérêts personnels d'un individu par une association (soumise à habilitation légale)." },
+  { id: 30, theme: "Action en justice", question: "Quel article du CPC sanctionne l'abus du droit d'agir en justice, et quelle est la sanction maximale prévue ?", options: ["Art. 30 CPC — 5 000 €", "Art. 32-1 CPC — 10 000 €", "Art. 31 CPC — 3 000 €", "Art. 122 CPC — aucune amende, uniquement des dommages-intérêts"], correct: 1, explanation: "L'article 32-1 CPC prévoit que 'celui qui agit en justice de manière dilatoire ou abusive peut être condamné à une amende civile d'un maximum de 10 000 €, sans préjudice des dommages-intérêts qui seraient réclamés.' Ce plafond a été porté à 10 000 € (contre 3 000 € avant 2017). La sanction est à l'initiative du juge et requiert la démonstration d'une mauvaise foi ou d'une malice, ce qui rend son application très restrictive. 'Dilatoire' signifie chercher à gagner du temps." },
+  { id: 31, theme: "Compétence", question: "Depuis le 1er janvier 2020, quelle est la juridiction de droit commun au premier degré ?", options: ["Le tribunal de grande instance (TGI)", "Le tribunal judiciaire (TJ)", "Le tribunal d'instance (TI)", "Le tribunal de commerce"], correct: 1, explanation: "Depuis la réforme de 2019 (effective au 1er janvier 2020), le tribunal judiciaire (TJ) a remplacé à la fois le tribunal de grande instance (TGI) et le tribunal d'instance (TI), fusionnés en une juridiction unique. Le TJ est désormais la juridiction de droit commun du premier degré, compétente pour tous les litiges civils qui ne relèvent pas d'une compétence spécialisée. Des formations de proximité (ex-TI) subsistent au sein du TJ pour les petits litiges." },
+  { id: 32, theme: "Compétence", question: "Quel est le critère de principe pour déterminer la compétence territoriale ?", options: ["Le lieu de domicile du demandeur", "Le lieu où demeure le défendeur au jour de la délivrance de l'acte introductif d'instance", "Le lieu où s'est produit le dommage", "Le lieu du siège du tribunal saisi en premier"], correct: 1, explanation: "L'article 42.1 CPC pose le principe : la juridiction territorialement compétente est celle du lieu où demeure le défendeur, fixé au jour de la délivrance de l'acte introductif d'instance. Pour les personnes physiques : domicile ou résidence. Pour les personnes morales : siège social, avec la théorie des 'gares principales' permettant de retenir le lieu d'une succursale impliquée dans le litige, disposant d'un représentant habilité. Des exceptions nombreuses atténuent ce principe." },
+  { id: 33, theme: "Compétence", question: "En matière délictuelle, quelles options s'offrent au demandeur pour la compétence territoriale ?", options: ["Uniquement le domicile du défendeur", "Le domicile du défendeur, le lieu du fait dommageable, ou le lieu dans le ressort duquel le dommage a été subi", "Le domicile du demandeur ou le lieu du préjudice", "Uniquement le lieu où le dommage a été subi"], correct: 1, explanation: "En matière délictuelle, le demandeur dispose d'une option à trois branches : (1) la juridiction du lieu où demeure le défendeur (principe général), (2) celle du lieu du fait dommageable, (3) celle du ressort dans lequel le dommage a été subi. Cette option favorise le demandeur-victime, qui peut choisir le tribunal le plus commode pour lui. Elle s'applique notamment en droit de la responsabilité civile extracontractuelle (accident, trouble anormal de voisinage, etc.)." },
+  { id: 34, theme: "Compétence", question: "Quelle est la différence entre litispendance et connexité ?", options: ["Ce sont deux termes synonymes désignant la même situation procédurale", "La litispendance concerne un même litige devant deux juridictions également compétentes ; la connexité concerne deux affaires distinctes mais liées dont il est de bonne justice de les juger ensemble", "La connexité s'applique uniquement en appel, la litispendance en première instance", "La litispendance s'applique aux personnes morales, la connexité aux personnes physiques"], correct: 1, explanation: "La distinction est nette : la litispendance (art. 100 CPC) suppose qu'un même litige est pendant devant deux juridictions de même degré également compétentes — la juridiction saisie en second doit se dessaisir. La connexité suppose deux affaires DISTINCTES mais liées par un lien tel qu'il est de bonne justice de les faire juger ensemble — l'une des juridictions peut se dessaisir à la demande d'une partie. Dans les deux cas, une seule juridiction tranchera in fine." },
+  { id: 35, theme: "Demandes et défenses", question: "Quelle est la principale différence entre l'assignation et la requête unilatérale comme actes introductifs d'instance ?", options: ["L'assignation est gratuite, la requête est payante", "L'assignation informe le défendeur directement via un commissaire de justice ; la requête est portée à la connaissance du juge sans que l'adversaire en soit préalablement informé", "La requête est obligatoire devant le tribunal de commerce", "L'assignation est réservée aux personnes morales"], correct: 1, explanation: "L'assignation est l'acte de commissaire de justice par lequel le demandeur cite son adversaire à comparaître — le défendeur est informé dès le départ. La requête unilatérale saisit la juridiction sans informer préalablement l'adversaire — elle est utilisée lorsque l'effectivité de la procédure repose sur un effet de surprise (ex. saisie conservatoire). Ce n'est qu'après la décision du juge que l'adversaire en prend connaissance, avec possibilité de recours différé (contradictoire différé, art. 17 CPC)." },
+  { id: 36, theme: "Demandes et défenses", question: "Qu'est-ce que le principe de concentration des moyens issu de l'arrêt Cesareo (2006) ?", options: ["Le demandeur doit concentrer toutes ses preuves dans un seul document", "Dès la première instance, le demandeur doit invoquer tous les moyens susceptibles de fonder sa demande", "Les parties doivent réunir tous leurs arguments dans un délai de 3 mois", "Le juge doit traiter tous les moyens soulevés dans un seul jugement"], correct: 1, explanation: "L'arrêt d'Assemblée plénière de la Cour de cassation du 7 juillet 2006 (dit arrêt Cesareo) a dégagé le principe de la concentration des moyens : dès la première instance, le demandeur doit invoquer l'ensemble des moyens de fait et de droit susceptibles de fonder sa demande. Ce principe vise à éviter la multiplication des recours : si un moyen n'a pas été soulevé en première instance alors qu'il était disponible, il ne pourra plus l'être dans une instance ultérieure portant sur le même objet." },
+  { id: 37, theme: "Demandes et défenses", question: "À quel moment les exceptions de procédure doivent-elles être soulevées ?", options: ["À tout moment de la procédure, même après le jugement", "En principe, in limine litis (avant toute défense au fond ou fin de non-recevoir)", "Uniquement lors de la plaidoirie", "À la clôture de l'instruction uniquement"], correct: 1, explanation: "Les exceptions de procédure (incompétence, litispendance, connexité, exceptions dilatoires, nullités) doivent être soulevées in limine litis — c'est-à-dire avant toute défense au fond ou fin de non-recevoir, sous peine d'irrecevabilité. Cela diffère des défenses au fond (invocables en tout état de cause) et des fins de non-recevoir (également invocables en tout état de cause, sous réserve de sanctions en cas de tardiveté). Les nullités pour vices de fond (art. 117 CPC) font exception : elles peuvent être invoquées en tout état de cause." },
+  { id: 38, theme: "Demandes et défenses", question: "Quelle est la règle 'pas de nullité sans grief' en procédure civile ?", options: ["Une irrégularité de forme ne peut entraîner la nullité que si elle cause un préjudice à celui qui l'invoque", "Toute irrégularité formelle entraîne automatiquement la nullité de l'acte", "La nullité doit être demandée par écrit pour être recevable", "Les nullités de fond ne requièrent pas la démonstration d'un grief"], correct: 0, explanation: "Pour les vices de FORME (nullités pour vice de forme), deux conditions cumulatives s'imposent : (1) l'irrégularité doit être expressément prévue par un texte ('pas de nullité sans texte') ; (2) la personne qui invoque la nullité doit démontrer que l'irrégularité lui cause un grief ('pas de nullité sans grief'). Ce principe protège contre les annulations purement formelles. En revanche, pour les vices de FOND (art. 117 CPC), aucun grief ne doit être démontré — ils peuvent être invoqués en tout état de cause." },
+  { id: 39, theme: "Principes directeurs du procès", question: "Quelle est la rédaction de l'article 21 CPC après la réforme du 18 juillet 2025 ?", options: ["Il entre dans la mission du juge de concilier les parties", "Il entre dans la mission du juge de concilier les parties et de déterminer avec elles le mode de résolution du litige le plus adapté à l'affaire. Les parties peuvent à tout moment convenir de résoudre à l'amiable tout ou partie du litige", "Il entre dans la mission du juge de trancher le litige équitablement", "Il appartient aux parties de choisir le mode de résolution de leur différend sans l'intervention du juge"], correct: 1, explanation: "La réforme du 18 juillet 2025 a profondément reécrit l'article 21 : avant juillet 2025, seule la conciliation était mentionnée. Désormais, le juge a pour mission de 'déterminer avec les parties le mode de résolution le plus adapté' — consacrant un principe de coopération juge/parties. Les parties peuvent aussi opter pour une voie amiable même si le procès est déjà avancé. Certains auteurs (Cadiet) voient dans cette rédaction la consécration du principe de coopération comme principe directeur à part entière." },
+  { id: 40, theme: "Principes directeurs du procès", question: "Que prévoit le principe du contradictoire à l'égard du juge (art. 16 CPC) ?", options: ["Le juge peut se fonder sur tout moyen, même non débattu par les parties", "Le juge doit faire observer le contradictoire et ne peut fonder sa décision sur un moyen de droit relevé d'office sans avoir invité les parties à présenter leurs observations", "Le juge peut écarter les pièces sans en informer les parties", "Le contradictoire ne s'applique qu'aux parties, pas au juge"], correct: 1, explanation: "L'article 16 CPC impose au juge un double devoir : faire observer le contradictoire (écarter les pièces non communiquées en temps utile, ne retenir que les moyens débattus) et l'observer lui-même (s'il relève d'office un moyen de droit, il doit inviter les parties à présenter leurs observations avant de s'en saisir). La France a d'ailleurs été condamnée par la CEDH pour violation de cette exigence (arrêt Reinhardt et Slimane-Kaid c/ France, 1998), ce qui a entraîné une réforme de la procédure devant la Cour de cassation." },
+  { id: 41, theme: "Principes directeurs du procès", question: "Quelle décision fondamentale la Cour de cassation a-t-elle rendue le 30 juin 1995 en matière de droit à la défense ?", options: ["Elle a consacré le droit à l'aide juridictionnelle pour toute personne", "Elle a jugé que la défense constitue pour toute personne un droit fondamental à caractère constitutionnel et que son exercice effectif exige l'accès de chacun, avec l'assistance d'un défenseur, au juge chargé de statuer sur sa prétention", "Elle a supprimé le droit de l'État de limiter l'accès au juge", "Elle a créé l'obligation pour tout avocat d'accepter l'aide juridictionnelle"], correct: 1, explanation: "Par cet arrêt d'assemblée plénière (30 juin 1995), la Cour de cassation a affirmé que 'la défense constitue pour toute personne un droit fondamental à caractère constitutionnel et que son exercice effectif exige que soit assuré l'accès de chacun, avec l'assistance d'un défenseur, au juge chargé de statuer sur sa prétention.' Cet arrêt a une portée constitutionnelle et conventionnelle : il fait écho à la jurisprudence de la CEDH (Airey, 1979) sur le caractère concret et effectif du droit d'accès au juge." },
+  { id: 42, theme: "Principes directeurs du procès", question: "Qu'est-ce que le principe dispositif en matière civile ?", options: ["Le juge peut se saisir d'office dans tous les litiges civils", "Les parties ont la maîtrise de l'introduction, de la conduite et de l'extinction de l'instance ainsi que la définition de l'objet du litige, sous le contrôle du juge", "L'État dispose librement de l'organisation judiciaire", "Les parties peuvent disposer librement des règles de compétence"], correct: 1, explanation: "Le principe dispositif est l'un des deux grands principes directeurs du procès civil (avec le contradictoire). Il signifie que le procès civil est 'la chose des parties' : ce sont elles qui introduisent l'instance (art. 1 CPC), conduisent l'instruction (art. 2 CPC), définissent l'objet du litige par leurs prétentions, et peuvent y mettre fin. Le juge n'est pas entièrement passif (il veille au bon déroulement, peut ordonner des mesures d'instruction), mais son initiative reste subsidiaire." },
+  { id: 43, theme: "Incidents d'instance", question: "Quelle est la différence entre l'interruption et la suspension de l'instance ?", options: ["Ce sont deux termes équivalents en droit processuel", "Lors d'une interruption, le délai de péremption repart à zéro à la reprise ; lors d'une suspension, le délai continue à courir et reprend là où il s'était arrêté", "La suspension éteint l'instance, l'interruption la suspend temporairement", "L'interruption concerne uniquement les personnes morales"], correct: 1, explanation: "La distinction est essentielle en termes d'effets sur le délai de péremption (2 ans) : lors d'une INTERRUPTION, le délai repart intégralement à zéro après la reprise, peu importe le temps déjà écoulé. Lors d'une SUSPENSION (sursis à statuer, radiation, retrait du rôle), les actes accomplis pendant la suspension sont réguliers mais inefficaces ; à la reprise, le délai recommence là où il s'était arrêté. De plus, pendant l'interruption, le juge reste saisi mais les actes accomplis sont réputés non avenus." },
+  { id: 44, theme: "Incidents d'instance", question: "Quand la péremption d'instance intervient-elle, et quels en sont les effets ?", options: ["Après 5 ans sans diligence — elle éteint définitivement l'action et l'instance", "Après 2 ans sans diligence — elle éteint l'instance mais pas l'action ; une nouvelle instance est possible sous réserve du délai de prescription", "Après 3 ans sans diligence — elle éteint uniquement l'action", "Après 1 an sans diligence — elle entraîne un dessaisissement définitif du juge"], correct: 1, explanation: "La péremption d'instance (art. 386 et s. CPC) est acquise lorsqu'aucune diligence n'est accomplie pendant 2 ans. Effets importants : (1) elle n'éteint que l'INSTANCE, pas l'ACTION — une nouvelle demande peut donc être introduite si le délai de prescription de 5 ans n'est pas écoulé ; (2) les frais sont supportés par la partie qui a introduit l'instance périmée. Un revirement notable : Cass. 7 mars 2024 précise que la péremption ne peut être retenue si les parties ont accompli toutes leurs charges procédurales." },
+  { id: 45, theme: "Incidents d'instance", question: "Qu'est-ce que la caducité de la citation devant le tribunal judiciaire ?", options: ["La nullité de l'assignation pour vice de forme", "La sanction de la non-remise au greffe de la copie de l'assignation au moins 15 jours avant l'audience", "L'extinction de l'action après expiration du délai de prescription", "Le retrait de l'affaire du rôle sur décision du président"], correct: 1, explanation: "La caducité de la citation (art. 406 et 407 CPC) sanctionne le non-accomplissement dans les délais d'une formalité postérieure essentielle. Devant le TJ, l'assignation doit être remise au greffe au moins 15 jours avant la date d'audience — à peine de caducité. Effets rétroactifs importants : les effets de l'acte introductif (notamment l'interruption de la prescription) sont anéantis rétroactivement (Cass., 3 avril 1987). La caducité est constatée d'office par le juge." },
+  { id: 46, theme: "Instruction — JME", question: "À partir de quand le juge de la mise en état (JME) est-il seul compétent pour statuer sur les exceptions de procédure ?", options: ["Dès l'introduction de l'instance", "À partir du jour de sa désignation et jusqu'à son dessaisissement", "Uniquement lors de l'audience de plaidoirie", "Dès l'ordonnance de clôture"], correct: 1, explanation: "L'article 789 CPC délimite avec précision les prérogatives exclusives du JME : à partir du jour de sa désignation et jusqu'à son dessaisissement, il est SEUL compétent pour accomplir certains actes listés à cet article (exceptions de procédure, fins de non-recevoir, provisions au créancier, incidents d'instance, etc.). Tout ce qui n'est pas expressément visé à l'art. 789 n'est pas de sa compétence exclusive — par exemple, les jonctions et disjonctions d'instances ou l'homologation des accords MARD." },
+  { id: 47, theme: "Instruction — JME", question: "Quels sont les effets de l'ordonnance de clôture de l'instruction ?", options: ["Elle permet encore aux parties de déposer des conclusions pendant 8 jours", "Aucune conclusion ni pièce supplémentaire n'est recevable après la clôture, sous peine d'irrecevabilité relevée d'office, sauf révocation de la clôture pour cause grave", "Elle dessaisit définitivement le JME et emporte jugement automatique", "Elle permet uniquement le dépôt de nouvelles pièces mais pas de nouvelles conclusions"], correct: 1, explanation: "L'ordonnance de clôture (art. 802 CPC) produit un effet de 'gel' de la procédure : après elle, aucune conclusion ni pièce n'est recevable — irrecevabilité relevée d'office. Les conclusions déposées le jour même sont réputées antérieures. Une révocation de la clôture est possible mais seulement pour cause grave (appréciée souverainement par le JME). L'ordonnance n'est pas motivée, n'est susceptible d'aucun recours, et peut être prononcée d'office ou à la demande d'un avocat." },
+  { id: 48, theme: "Instruction — JME", question: "Qu'est-ce que la 'césure du procès civil' créée par le décret du 29 juillet 2023 ?", options: ["Une procédure permettant au juge de trancher d'office les prétentions principales avant les accessoires", "Une procédure à l'initiative des parties permettant d'obtenir un jugement partiel sur certaines prétentions tout en poursuivant le traitement des autres", "L'arrêt temporaire de l'instance à la demande du JME", "Une procédure d'urgence permettant d'obtenir une décision provisoire en 48 heures"], correct: 1, explanation: "La césure du procès civil permet aux parties constituées, à tout moment, de demander au JME la clôture partielle de l'instruction sur certaines prétentions déterminées (constatées dans un acte contresigné par leurs avocats). Le JME peut refuser (si prétentions non séparables). Si acceptée, le tribunal statue partiellement sur les prétentions concernées, tandis que les autres font l'objet soit d'un MARD, soit d'une instruction classique jusqu'à leur état de jugement. Objectif : célérité et traitement différencié des prétentions." },
+  { id: 49, theme: "Instruction — JME", question: "Quelle est la nouveauté majeure apportée par le décret du 18 juillet 2025 quant à la hiérarchie des modes d'instruction du procès civil ?", options: ["L'instruction judiciaire devient obligatoire pour tous les litiges supérieurs à 10 000 €", "Désormais, les affaires sont d'abord instruites conventionnellement par les parties et, à défaut, judiciairement — avec un audiencement prioritaire pour les affaires instruites conventionnellement", "L'instruction par le JME est supprimée et remplacée par un médiateur", "Les parties n'ont plus le droit de recourir à un technicien dans le cadre de l'instruction"], correct: 1, explanation: "L'article 127 CPC issu du décret du 18 juillet 2025 crée une révolution : priorité est désormais donnée à l'instruction CONVENTIONNELLE (définie d'un commun accord entre les parties) sur l'instruction JUDICIAIRE. Deux formes : l'instruction conventionnelle simplifiée (avocats seuls, art. 129-1) et la PPFME (art. 130). Avantage incitatif : les affaires instruites conventionnellement bénéficient d'un audiencement prioritaire. Aucune sanction procédurale n'est prévue en cas de non-respect de cette hiérarchie." },
+  { id: 50, theme: "Procès équitable", question: "En quoi consiste le 'droit à l'égalité des armes' issu de la jurisprudence de la CEDH ?", options: ["Le droit pour chaque partie de disposer du même nombre d'avocats", "La possibilité raisonnable pour chaque partie d'exposer sa cause dans des conditions qui ne la désavantagent pas de manière appréciable par rapport à la partie adverse", "L'obligation pour l'État de financer les honoraires des deux parties", "Le droit pour les parties de choisir leurs propres témoins en nombre égal"], correct: 1, explanation: "L'égalité des armes (CEDH, 1968, Struppat c/ RFA) se définit comme 'la possibilité raisonnable pour chaque partie d'exposer sa cause dans des conditions qui ne la désavantagent pas de manière appréciable par rapport à la partie adverse.' Sur ce fondement, la CEDH encadre strictement les lois de validation (lois nouvelles applicables à une instance en cours) et a condamné la France pour sa procédure devant la Cour de cassation (Reinhardt et Slimane-Kaid c/ France, 1998), ce qui a entraîné une réforme procédurale." }
+];
+
+const THEMES = [...new Set(questions.map(q => q.theme))];
+
+let filteredQuestions = questions.slice();
+let currentIndex = 0;
+let selected = null;
+let score = 0;
+let answers = {};
+let filterTheme = "Toutes";
+
+const $ = id => document.getElementById(id);
+
+function buildFilters() {
+  const container = $("filters");
+  container.innerHTML = "";
+  ["Toutes", ...THEMES].forEach(t => {
+    const btn = document.createElement("button");
+    btn.className = "filter-btn" + (t === filterTheme ? " active" : "");
+    btn.textContent = t;
+    btn.onclick = () => applyFilter(t);
+    container.appendChild(btn);
+  });
+}
+
+function applyFilter(theme) {
+  filterTheme = theme;
+  filteredQuestions = theme === "Toutes" ? questions.slice() : questions.filter(q => q.theme === theme);
+  currentIndex = 0;
+  selected = null;
+  score = 0;
+  answers = {};
+  $("result-card").classList.remove("show");
+  $("quiz-container").classList.remove("hide");
+  buildFilters();
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = filteredQuestions[currentIndex];
+  $("theme-badge").textContent = q.theme;
+  $("question-num").textContent = "Question " + (currentIndex + 1);
+  $("question-text").textContent = q.question;
+  $("progress-text").textContent = "Question " + (currentIndex + 1) + " / " + filteredQuestions.length;
+  $("score-text").textContent = score;
+  $("progress-fill").style.width = (currentIndex / filteredQuestions.length * 100) + "%";
+
+  const optionsList = $("options-list");
+  optionsList.innerHTML = "";
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.innerHTML = '<span class="option-letter">' + String.fromCharCode(65 + idx) + '</span><span>' + opt + '</span>';
+    btn.onclick = () => handleSelect(idx);
+    optionsList.appendChild(btn);
+  });
+
+  $("explanation").classList.remove("show");
+  $("nav-row").classList.remove("show");
+  selected = null;
+}
+
+function handleSelect(idx) {
+  if (selected !== null) return;
+  selected = idx;
+  const q = filteredQuestions[currentIndex];
+  answers[q.id] = idx;
+  if (idx === q.correct) score++;
+
+  const optionButtons = document.querySelectorAll("#options-list .option");
+  optionButtons.forEach((btn, i) => {
+    btn.classList.add("disabled");
+    if (i === q.correct) {
+      btn.classList.add("correct");
+      btn.innerHTML += '<span class="mark check">✓</span>';
+    } else if (i === idx) {
+      btn.classList.add("incorrect");
+      btn.innerHTML += '<span class="mark cross">✗</span>';
+    } else {
+      btn.classList.add("neutral");
+    }
+  });
+
+  $("score-text").textContent = score;
+
+  const isCorrect = idx === q.correct;
+  $("explanation-icon").textContent = isCorrect ? "✅" : "📖";
+  $("explanation-title").textContent = isCorrect ? "Bonne réponse !" : "Explication";
+  $("explanation-text").textContent = q.explanation;
+  $("explanation").classList.add("show");
+
+  $("btn-next").textContent = currentIndex < filteredQuestions.length - 1 ? "Question suivante →" : "Voir les résultats →";
+  $("nav-row").classList.add("show");
+}
+
+function handleNext() {
+  if (currentIndex < filteredQuestions.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function showResults() {
+  $("quiz-container").classList.add("hide");
+  const resultCard = $("result-card");
+  resultCard.classList.add("show");
+
+  const total = filteredQuestions.length;
+  const percentage = Math.round((score / total) * 100);
+  let mention, mentionColor;
+  if (percentage >= 90) { mention = "Excellent — Maîtrise parfaite"; mentionColor = "#1a6b3c"; }
+  else if (percentage >= 75) { mention = "Très bien — Bonne maîtrise"; mentionColor = "#2d6fa3"; }
+  else if (percentage >= 60) { mention = "Satisfaisant — Des lacunes à combler"; mentionColor = "#7a6200"; }
+  else if (percentage >= 50) { mention = "Passable — Révisions nécessaires"; mentionColor = "#b84f00"; }
+  else { mention = "Insuffisant — Reprise du cours conseillée"; mentionColor = "#8b0000"; }
+
+  $("final-score").textContent = score;
+  $("final-score").style.color = mentionColor;
+  $("final-total").textContent = "/" + total;
+  $("mention-badge").textContent = mention;
+  $("mention-badge").style.background = mentionColor;
+  $("stat-correct").textContent = score;
+  $("stat-incorrect").textContent = total - score;
+  $("stat-percent").textContent = percentage + "%";
+
+  const wrong = filteredQuestions.filter(q => answers[q.id] !== q.correct);
+  const wrongSection = $("wrong-section");
+  const wrongList = $("wrong-list");
+  const btnRetryErrors = $("btn-retry-errors");
+  if (wrong.length > 0) {
+    wrongSection.style.display = "block";
+    wrongList.innerHTML = "";
+    wrong.forEach(q => {
+      const div = document.createElement("div");
+      div.className = "wrong-item";
+      div.innerHTML = '<span class="wrong-num">Q' + q.id + '</span><span class="wrong-text">' + q.question.substring(0, 60) + '…</span>';
+      wrongList.appendChild(div);
+    });
+    btnRetryErrors.style.display = "inline-block";
+    btnRetryErrors.onclick = () => {
+      filteredQuestions = wrong;
+      currentIndex = 0;
+      selected = null;
+      score = 0;
+      answers = {};
+      resultCard.classList.remove("show");
+      $("quiz-container").classList.remove("hide");
+      renderQuestion();
+    };
+  } else {
+    wrongSection.style.display = "none";
+    btnRetryErrors.style.display = "none";
+  }
+}
+
+$("btn-next").onclick = handleNext;
+$("btn-restart").onclick = () => applyFilter(filterTheme);
+
+buildFilters();
+renderQuestion();
+</script>
+</body>
+</html>
